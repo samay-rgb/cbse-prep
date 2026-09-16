@@ -4,22 +4,43 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { BookOpen, Loader2 } from "lucide-react";
+import {
+  validateEmail,
+  validatePassword,
+  validateConfirmPassword,
+  PASSWORD_RULES,
+} from "@/lib/auth-validation";
+import { BookOpen, CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import GoogleButton from "@/components/GoogleButton";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{
+    email?: string;
+    password?: string;
+    confirm?: string;
+  }>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const checksVisible = password.length > 0;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+    const nextErrors: { email?: string; password?: string; confirm?: string } =
+      {};
+    nextErrors.email = validateEmail(email) ?? undefined;
+    nextErrors.password = validatePassword(password) ?? undefined;
+    nextErrors.confirm = validateConfirmPassword(password, confirmPassword) ?? undefined;
+    setFieldErrors(nextErrors);
+
+    if (Object.values(nextErrors).some(Boolean)) {
       return;
     }
 
@@ -65,7 +86,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
               <label
                 htmlFor="email"
@@ -82,6 +103,11 @@ export default function RegisterPage() {
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                 placeholder="you@example.com"
               />
+              {fieldErrors.email && (
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
 
             <div>
@@ -95,12 +121,42 @@ export default function RegisterPage() {
                 id="password"
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
-                placeholder="At least 6 characters"
+                placeholder="At least 8 characters"
               />
+              {checksVisible && (
+                <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
+                  {PASSWORD_RULES.map((rule) => {
+                    const met = rule.test(password);
+                    return (
+                      <li
+                        key={rule.key}
+                        className={cn(
+                          "flex items-center gap-1.5 text-xs",
+                          met
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-slate-500 dark:text-slate-400"
+                        )}
+                      >
+                        {met ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <XCircle className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        {rule.label}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {fieldErrors.password && (
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                  {fieldErrors.password}
+                </p>
+              )}
             </div>
 
             <div>
@@ -119,6 +175,11 @@ export default function RegisterPage() {
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
                 placeholder="Re-enter your password"
               />
+              {fieldErrors.confirm && (
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                  {fieldErrors.confirm}
+                </p>
+              )}
             </div>
 
             {error && (
@@ -142,6 +203,14 @@ export default function RegisterPage() {
               )}
             </button>
           </form>
+
+          <div className="my-6 flex items-center gap-3">
+            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+            <span className="text-xs text-slate-400">or</span>
+            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+          </div>
+
+          <GoogleButton />
 
           <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
             Already have an account?{" "}

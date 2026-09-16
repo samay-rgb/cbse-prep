@@ -25,7 +25,21 @@ export interface PersistedTest {
   questions: TestQuestion[];
 }
 
-const STORAGE_KEY = "cbse_tests";
+const LEGACY_STORAGE_KEY = "cbse_tests";
+
+let storageNamespace: string | null = null;
+
+export function setTestStorageNamespace(namespace: string | null) {
+  storageNamespace = namespace;
+}
+
+function storageKey(): string {
+  // Per-user isolation: each signed-in account gets its own local store,
+  // falling back to the legacy shared key when there is no user context.
+  return storageNamespace
+    ? `cbse_tests_${storageNamespace}`
+    : LEGACY_STORAGE_KEY;
+}
 
 type TestMutation =
   | { type: "upsert"; test: PersistedTest }
@@ -46,7 +60,7 @@ function notify(mutation: TestMutation) {
 function readTests(): PersistedTest[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey());
     const tests = raw ? (JSON.parse(raw) as PersistedTest[]) : [];
     return tests.map((t) => ({
       ...t,
@@ -59,7 +73,7 @@ function readTests(): PersistedTest[] {
 
 function writeTests(tests: PersistedTest[]) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tests));
+  window.localStorage.setItem(storageKey(), JSON.stringify(tests));
 }
 
 export function saveTest(test: PersistedTest) {

@@ -140,7 +140,7 @@ export default function QuestionsPage() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Showing <span className="font-semibold">{questions.length}</span>{" "}
           questions

@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PersistedTest } from "@/lib/test-store";
-import { getAllTests, replaceAllTests, setTestMutationListener } from "@/lib/test-store";
+import { getAllTests, replaceAllTests, setTestMutationListener, setTestStorageNamespace } from "@/lib/test-store";
 import {
   createClient,
   getCurrentUserId,
@@ -102,29 +102,55 @@ export async function deleteTestRemote(
 
 export function registerTestSync(): () => void {
   const client = createClient();
-  let userId: string | null = null;
+  let currentUserId: string | null = null;
   let disposed = false;
 
-  async function init() {
-    if (!client || disposed) return;
-    userId = await getCurrentUserId(client);
-    if (!userId || disposed) return;
-    await pullTests(client, userId);
+  function applyUser(userId: string | null) {
+    if (disposed) return;
+    currentUserId = userId;
+    // Scope the local test store to the signed-in user so accounts on the
+    // same browser don't share tests.
+    setTestStorageNamespace(userId);
+    if (client && userId) {
+      void pullTests(client, userId);
+    }
   }
 
-  void init();
+  // Resolve the current session on load (INITIAL_SESSION handles it via the
+  // listener too; this covers the first render without waiting on it).
+  if (client) {
+    void (async () => {
+      const userId = await getCurrentUserId(client);
+      if (!disposed) applyUser(userId);
+    })();
+  }
+
+  const subscription = client
+    ? client.auth.onAuthStateChange((event, session) => {
+        if (disposed) return;
+        if (
+          event === "SIGNED_IN" ||
+          event === "INITIAL_SESSION" ||
+          event === "SIGNED_OUT" ||
+          event === "USER_UPDATED"
+        ) {
+          applyUser(session?.user.id ?? null);
+        }
+      })
+    : null;
 
   setTestMutationListener((mutation) => {
-    if (!client || !userId || disposed) return;
+    if (!client || !currentUserId || disposed) return;
     if (mutation.type === "delete") {
-      void deleteTestRemote(client, userId, mutation.id);
+      void deleteTestRemote(client, currentUserId, mutation.id);
     } else {
-      void pushTest(client, userId, mutation.test);
+      void pushTest(client, currentUserId, mutation.test);
     }
   });
 
   return () => {
     disposed = true;
+    subscription?.data.subscription.unsubscribe();
     setTestMutationListener(null);
   };
 }
