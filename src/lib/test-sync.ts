@@ -1,0 +1,130 @@
+"use client";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PersistedTest } from "@/lib/test-store";
+import { getAllTests, replaceAllTests, setTestMutationListener } from "@/lib/test-store";
+import {
+  createClient,
+  getCurrentUserId,
+  testRowsToTests,
+  testToTestRow,
+  testToQuestionRows,
+  type TestRow,
+  type TestQuestionRow,
+} from "@/lib/db";
+
+export function mergeTests(
+  local: PersistedTest[],
+  remote: PersistedTest[]
+): PersistedTest[] {
+  const remoteById = new Map(remote.map((t) => [t.id, t]));
+  const localById = new Map(local.map((t) => [t.id, t]));
+  const merged = new Map<string, PersistedTest>();
+
+  for (const localTest of local) {
+    const remoteTest = remoteById.get(localTest.id);
+    if (!remoteTest) {
+      merged.set(localTest.id, localTest);
+      continue;
+    }
+    const a = localTest.updatedAt ?? localTest.createdAt;
+    const b = remoteTest.updatedAt ?? remoteTest.createdAt;
+    merged.set(localTest.id, a >= b ? localTest : remoteTest);
+  }
+
+  for (const remoteTest of remote) {
+    if (!localById.has(remoteTest.id)) merged.set(remoteTest.id, remoteTest);
+  }
+
+  return [...merged.values()].sort((a, b) =>
+    (b.updatedAt ?? b.createdAt).localeCompare(a.updatedAt ?? a.createdAt)
+  );
+}
+
+export async function pullTests(
+  client: SupabaseClient,
+  userId: string
+): Promise<void> {
+  const { data, error } = await client
+    .from("tests")
+    .select("*, test_questions(*)")
+    .eq("user_id", userId);
+
+  if (error) return;
+
+  const remote = testRowsToTests((data ?? []) as TestRow[]);
+  const merged = mergeTests(getAllTests(), remote);
+  replaceAllTests(merged);
+}
+
+export async function pushTest(
+  client: SupabaseClient,
+  userId: string,
+  test: PersistedTest
+): Promise<void> {
+  const { data, error } = await client
+    .from("tests")
+    .upsert({ ...testToTestRow(test), user_id: userId }, {
+      onConflict: "user_id,client_id",
+      ignoreDuplicates: false,
+    })
+    .select("id")
+    .single();
+
+  if (error || !data) return;
+
+  const testId = (data as { id: string }).id;
+
+  await client
+    .from("test_questions")
+    .delete()
+    .eq("test_id", testId);
+
+  const questionRows: TestQuestionRow[] = testToQuestionRows(test);
+  if (questionRows.length > 0) {
+    await client.from("test_questions").insert(
+      questionRows.map((tq) => ({ ...tq, test_id: testId }))
+    );
+  }
+}
+
+export async function deleteTestRemote(
+  client: SupabaseClient,
+  userId: string,
+  clientId: string
+): Promise<void> {
+  await client
+    .from("tests")
+    .delete()
+    .eq("user_id", userId)
+    .eq("client_id", clientId);
+}
+
+export function registerTestSync(): () => void {
+  const client = createClient();
+  let userId: string | null = null;
+  let disposed = false;
+
+  async function init() {
+    if (!client || disposed) return;
+    userId = await getCurrentUserId(client);
+    if (!userId || disposed) return;
+    await pullTests(client, userId);
+  }
+
+  void init();
+
+  setTestMutationListener((mutation) => {
+    if (!client || !userId || disposed) return;
+    if (mutation.type === "delete") {
+      void deleteTestRemote(client, userId, mutation.id);
+    } else {
+      void pushTest(client, userId, mutation.test);
+    }
+  });
+
+  return () => {
+    disposed = true;
+    setTestMutationListener(null);
+  };
+}
