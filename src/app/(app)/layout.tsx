@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard,
   BookOpen,
@@ -18,9 +18,15 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
+  ShieldAlert,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { registerTestSync } from "@/lib/test-sync";
+import {
+  getTest,
+  completeInProgressTest,
+  type PersistedTest,
+} from "@/lib/test-store";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/lib/theme";
 
@@ -42,6 +48,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [guardOpen, setGuardOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  // A test is "in session" when the current page is an in-progress test.
+  const activeTest = useMemo<PersistedTest | undefined>(() => {
+    const match = pathname.match(/^\/tests\/([^/]+)$/);
+    const id = match?.[1];
+    if (!id || id === "create") return undefined;
+    const t = id ? getTest(id) : undefined;
+    return t?.status === "in_progress" ? t : undefined;
+  }, [pathname]);
 
   useEffect(() => {
     try {
@@ -95,6 +112,25 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     router.refresh();
   }
 
+  function handleNavigate(href: string) {
+    setMobileOpen(false);
+    if (activeTest) {
+      // Lock navigation while a test is in session: the user must end it first.
+      setPendingHref(href);
+      setGuardOpen(true);
+    } else {
+      router.push(href);
+    }
+  }
+
+  function endTestAndContinue() {
+    if (!activeTest || !pendingHref) return;
+    completeInProgressTest(activeTest.id);
+    setGuardOpen(false);
+    setPendingHref(null);
+    router.push(pendingHref);
+  }
+
   return (
     <div className="min-h-screen">
       {/* Mobile overlay */}
@@ -114,14 +150,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         )}
         aria-label="Sidebar"
       >
-        <div className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-200 px-5 dark:border-slate-800 lg:px-4">
+        <div
+          className={cn(
+            "flex h-16 shrink-0 items-center gap-2 border-b border-slate-200 px-5 dark:border-slate-800 lg:px-4",
+            collapsed && "lg:justify-center"
+          )}
+        >
           <Link
             href="/dashboard"
             className={cn(
               "flex min-w-0 flex-1 items-center gap-2",
               collapsed && "lg:hidden"
             )}
-            onClick={() => setMobileOpen(false)}
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavigate("/dashboard");
+            }}
           >
             <BookOpenCheck className="h-7 w-7 shrink-0 text-indigo-600" />
             <span
@@ -165,7 +209,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 title={item.label}
-                onClick={() => setMobileOpen(false)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleNavigate(item.href);
+                }}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                   active
@@ -240,7 +287,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         >
           <Menu className="h-5 w-5" />
         </button>
-        <Link href="/dashboard" className="flex items-center gap-2">
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2"
+          onClick={(e) => {
+            e.preventDefault();
+            handleNavigate("/dashboard");
+          }}
+        >
           <BookOpenCheck className="h-6 w-6 text-indigo-600" />
           <span className="text-base font-bold text-slate-900 dark:text-slate-100">
             CBSE Prep
@@ -248,6 +302,49 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <ThemeToggle className="ml-auto" />
       </header>
+
+      {/* Session guard: prevent leaving while a test is in progress */}
+      {guardOpen && activeTest && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+            <div className="flex items-start gap-3">
+              <div className="rounded-lg bg-amber-50 p-2.5 dark:bg-amber-500/10">
+                <ShieldAlert className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                  Test in session
+                </h2>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                  You have an active test —{" "}
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                    {activeTest.title}
+                  </span>
+                  . End your test before navigating away. Your current answers
+                  will be submitted and you can view your results.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setGuardOpen(false);
+                  setPendingHref(null);
+                }}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Keep Taking Test
+              </button>
+              <button
+                onClick={endTestAndContinue}
+                className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+              >
+                End Test &amp; Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main content */}
       <main

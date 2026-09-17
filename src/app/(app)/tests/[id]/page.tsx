@@ -13,9 +13,21 @@ import {
   ChevronRight,
   Loader2,
   RefreshCcw,
+  ClipboardList,
+  FileQuestion,
+  Timer,
+  Lightbulb,
+  AlertTriangle,
+  X,
 } from "lucide-react";
-import { getQuestionById } from "@/lib/data";
-import { getTest, saveTest, gradeAnswer, retakeTest } from "@/lib/test-store";
+import { getQuestionById, getSubject } from "@/lib/data";
+import {
+  getTest,
+  saveTest,
+  gradeAnswer,
+  retakeTest,
+  completeInProgressTest,
+} from "@/lib/test-store";
 import { getDemoTest, DEMO_TEST_ID } from "@/lib/demo-test";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/lib/use-mounted";
@@ -39,46 +51,48 @@ export default function TestTakingPage() {
   const [timeLeft, setTimeLeft] = useState(
     (test?.durationMinutes ?? 30) * 60
   );
+  const [started, setStarted] = useState(false);
+  const [endOpen, setEndOpen] = useState(false);
   const submittedRef = useRef(false);
 
   const completeTest = useCallback(() => {
     if (submittedRef.current) return;
     submittedRef.current = true;
-    const fresh =
-      String(id) === DEMO_TEST_ID ? getDemoTest() : getTest(String(id));
-    if (!fresh || fresh.status !== "in_progress") {
+    const completed = completeInProgressTest(String(id));
+    if (!completed) {
       submittedRef.current = false;
       return;
     }
-    const completed: typeof fresh = {
-      ...fresh,
-      status: "completed",
-      completedAt: new Date().toISOString(),
-      score: fresh.questions.reduce(
-        (s, tq) => s + (tq.marksAwarded ?? 0),
-        0
-      ),
-    };
-    saveTest(completed);
     forceRender((n) => n + 1);
-    router.push(`/results/${fresh.id}`);
+    router.push(`/results/${completed.id}`);
   }, [id, router]);
 
   useEffect(() => {
-    if (test?.status !== "in_progress") return;
+    if (test?.status !== "in_progress" || !started) return;
     timerRef.current = window.setInterval(() => {
       setTimeLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => {
       if (timerRef.current) window.clearInterval(timerRef.current);
     };
-  }, [test?.id, test?.status]);
+  }, [test?.id, test?.status, started]);
 
   useEffect(() => {
-    if (timeLeft !== 0 || test?.status !== "in_progress") return;
+    if (timeLeft !== 0 || test?.status !== "in_progress" || !started) return;
     const t = window.setTimeout(completeTest, 0);
     return () => window.clearTimeout(t);
-  }, [timeLeft, test?.id, test?.status, completeTest]);
+  }, [timeLeft, test?.id, test?.status, started, completeTest]);
+
+  // Warn before closing/refreshing the tab while the test is in session.
+  useEffect(() => {
+    if (test?.status !== "in_progress" || !started) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [test?.id, test?.status, started]);
 
   if (!mounted) {
     return (
@@ -155,27 +169,29 @@ export default function TestTakingPage() {
     forceRender((n) => n + 1);
   }
 
+  function takeTest() {
+    if (!test || test.status !== "in_progress") return;
+    const updated = {
+      ...test,
+      startedAt: new Date().toISOString(),
+    };
+    saveTest(updated);
+    setStarted(true);
+    forceRender((n) => n + 1);
+  }
+
   function submitExam() {
     if (submittedRef.current) return;
     submittedRef.current = true;
-    const fresh = loadTest();
-    if (!fresh || fresh.status !== "in_progress") {
+    const completed = completeInProgressTest(String(id));
+    if (!completed) {
       submittedRef.current = false;
       return;
     }
-    const completed: typeof fresh = {
-      ...fresh,
-      status: "completed",
-      completedAt: new Date().toISOString(),
-      score: fresh.questions.reduce(
-        (s, tq) => s + (tq.marksAwarded ?? 0),
-        0
-      ),
-    };
-    saveTest(completed);
     if (timerRef.current) window.clearInterval(timerRef.current);
+    setEndOpen(false);
     forceRender((n) => n + 1);
-    router.push(`/results/${fresh.id}`);
+    router.push(`/results/${completed.id}`);
   }
 
   function answerText() {
@@ -217,10 +233,10 @@ export default function TestTakingPage() {
               {minutes}:{seconds.toString().padStart(2, "0")}
             </div>
             <button
-              onClick={submitExam}
+              onClick={() => setEndOpen(true)}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
             >
-              Submit Test
+              End Test
             </button>
           </div>
         </div>
@@ -383,6 +399,161 @@ export default function TestTakingPage() {
           </div>
         </div>
       </main>
+
+      {/* Pre-test instructions */}
+      {!started && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-y-auto rounded-2xl bg-white shadow-xl dark:bg-slate-900">
+            <div className="flex items-start justify-between border-b border-slate-100 p-6 dark:border-slate-800">
+              <div className="flex items-start gap-3">
+                <div className="rounded-lg bg-indigo-50 p-2.5 dark:bg-indigo-500/10">
+                  <ClipboardList className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                    Test Instructions
+                  </h2>
+                  <p className="mt-0.5 text-sm font-medium text-indigo-700 dark:text-indigo-300">
+                    {getSubject(test.subjectId)?.name ?? ""} · {test.title}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/tests"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </Link>
+            </div>
+
+            <div className="flex-1 space-y-5 p-6">
+              <div className="grid grid-cols-3 gap-3">
+                <div className="rounded-lg bg-slate-50 p-3 text-center dark:bg-slate-800">
+                  <FileQuestion className="mx-auto h-5 w-5 text-indigo-600" />
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Questions
+                  </p>
+                  <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                    {test.questions.length}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-slate-50 p-3 text-center dark:bg-slate-800">
+                  <Timer className="mx-auto h-5 w-5 text-indigo-600" />
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Duration
+                  </p>
+                  <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                    {test.durationMinutes} min
+                  </p>
+                </div>
+                <div className="rounded-lg bg-slate-50 p-3 text-center dark:bg-slate-800">
+                  <ClipboardList className="mx-auto h-5 w-5 text-indigo-600" />
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Total marks
+                  </p>
+                  <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                    {test.totalMarks}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Instructions
+                </h3>
+                <ul className="mt-2 space-y-2">
+                  {[
+                    "MCQs and assertion-reason questions have a single correct option — select one.",
+                    "Short and long answers are typed below the question and saved automatically. They are reviewed against the model answer after submission.",
+                    "Use the number palette at the top to jump between questions and track what you have answered.",
+                    "Keep an eye on the timer — your test auto-submits when time runs out.",
+                    "Use the End Test button anytime to submit your answers and immediately view your results.",
+                  ].map((point) => (
+                    <li
+                      key={point}
+                      className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="rounded-lg bg-amber-50 p-4 dark:bg-amber-500/10">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
+                  <Lightbulb className="h-4 w-4" />
+                  Suggestions
+                </h3>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-amber-800/90 dark:text-amber-200/80">
+                  <li>Attempt easier questions first, then spend time on subjective ones.</li>
+                  <li>For long answers, write structured, to-the-point responses.</li>
+                  <li>You can write short and long answers in your notebook too, then compare them with the model answers after submitting.</li>
+                  <li>Make sure no question is left unanswered before ending the test.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 border-t border-slate-100 p-6 dark:border-slate-800">
+              <Link
+                href="/tests"
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Not now
+              </Link>
+              <button
+                onClick={takeTest}
+                className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              >
+                Take Test
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* End test confirmation */}
+      {endOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
+            <div className="flex items-start gap-3">
+              <div className="rounded-lg bg-amber-50 p-2.5 dark:bg-amber-500/10">
+                <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                  End your test?
+                </h2>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                  You have answered{" "}
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    {test.questions.filter(
+                      (tq) => tq.userAnswer !== null && tq.userAnswer !== ""
+                    ).length}
+                  </span>{" "}
+                  of {test.questions.length} questions. Ending will submit your
+                  answers and take you to your results.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                onClick={() => setEndOpen(false)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Keep Taking Test
+              </button>
+              <button
+                onClick={submitExam}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+              >
+                End Test &amp; Submit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

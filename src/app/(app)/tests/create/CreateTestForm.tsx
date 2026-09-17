@@ -158,25 +158,40 @@ export default function CreateTestForm() {
             1. Subject
           </h2>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {subjects.map((subject) => (
-              <button
-                key={subject.id}
-                onClick={() => {
-                  setSubjectId(subject.id);
-                  setSelectedChapters(new Set());
-                }}
-className={`rounded-lg border px-3 py-2 text-left text-sm transition ${
-                  subjectId === subject.id
-                    ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400"
-                    : "border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600"
-                }`}
+            {subjects.map((subject) => {
+              const empty = subject.questionCount === 0;
+              const selected = subjectId === subject.id;
+              return (
+                <button
+                  key={subject.id}
+                  onClick={() => {
+                    if (empty) return;
+                    setSubjectId(subject.id);
+                    setSelectedChapters(new Set());
+                  }}
+                  disabled={empty}
+                  title={
+                    empty
+                      ? "No questions available for this subject yet."
+                      : undefined
+                  }
+                  className={`rounded-lg border px-3 py-2 text-left text-sm transition ${
+                    selected
+                      ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400"
+                      : empty
+                        ? "cursor-not-allowed border-slate-200 text-slate-400 opacity-60 dark:border-slate-700 dark:text-slate-500"
+                        : "border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600"
+                  }`}
                 >
                   <span className="font-medium">{subject.name}</span>
                   <span className="block text-xs text-slate-400 dark:text-slate-500">
-                  {subject.questionCount} questions
-                </span>
-              </button>
-            ))}
+                    {subject.questionCount > 0
+                      ? `${subject.questionCount} questions`
+                      : "Coming soon"}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

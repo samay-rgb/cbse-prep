@@ -8,19 +8,14 @@ import {
   TrendingUp,
   Flame,
   BookOpen,
-  PieChart,
   CheckCircle2,
 } from "lucide-react";
 import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Legend,
   Line,
   LineChart,
-  Pie,
-  PieChart as RePieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -152,15 +147,6 @@ export default function AnalyticsPage() {
     );
   }
 
-  const pieData = [
-    { name: "Correct", value: stats.totalCorrect },
-    {
-      name: "Incorrect",
-      value: stats.totalAnswered - stats.totalCorrect,
-    },
-  ];
-  const PIE_COLORS = ["#10b981", "#f43f5e"];
-
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -283,40 +269,6 @@ export default function AnalyticsPage() {
                     dot={{ r: 4, fill: "#4f46e5" }}
                   />
                 </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Correct vs incorrect */}
-          <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-              <PieChart className="h-4 w-4 text-indigo-600" />
-              Correct vs Incorrect (auto-graded)
-            </h2>
-            <div className="mt-4 h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <RePieChart>
-                  <Pie
-                    data={pieData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={90}
-                    label={(e) =>
-                      `${e.name}: ${e.value}`
-                    }
-                  >
-                    {pieData.map((_, index) => (
-                      <Cell
-                        key={index}
-                        fill={PIE_COLORS[index % PIE_COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                  <Legend />
-                </RePieChart>
               </ResponsiveContainer>
             </div>
           </div>

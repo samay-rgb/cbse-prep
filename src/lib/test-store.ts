@@ -102,6 +102,19 @@ export function deleteTest(id: string) {
   notify({ type: "delete", id });
 }
 
+export function completeInProgressTest(id: string): PersistedTest | undefined {
+  const test = getTest(id);
+  if (!test || test.status !== "in_progress") return undefined;
+  const completed: PersistedTest = {
+    ...test,
+    status: "completed",
+    completedAt: new Date().toISOString(),
+    score: test.questions.reduce((s, tq) => s + (tq.marksAwarded ?? 0), 0),
+  };
+  saveTest(completed);
+  return completed;
+}
+
 export function replaceAllTests(tests: PersistedTest[]) {
   writeTests(tests);
 }

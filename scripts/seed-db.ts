@@ -2,15 +2,23 @@ import { createClient } from "@supabase/supabase-js";
 import { subjects } from "../src/data/subjects";
 import { englishChapters } from "../src/data/english-chapters";
 import { englishQuestions } from "../src/data/english-questions";
+import { historyChapters } from "../src/data/history-chapters";
+import { historyQuestions } from "../src/data/history-questions";
+import { geographyChapters } from "../src/data/geography-chapters";
+import { geographyQuestions } from "../src/data/geography-questions";
 import type { Chapter } from "../src/lib/types";
 import type { Question } from "../src/lib/types";
 
 const chapters: Record<string, Chapter[]> = {
   "english-core": englishChapters,
+  history: historyChapters,
+  geography: geographyChapters,
 };
 
 const questions: Record<string, Question[]> = {
   "english-core": englishQuestions,
+  history: historyQuestions,
+  geography: geographyQuestions,
 };
 
 try {

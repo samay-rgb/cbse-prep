@@ -60,13 +60,23 @@ export default async function SubjectDetailPage(
             </span>
           </div>
         </div>
-        <Link
-          href={`/tests/create?subject=${subject.id}`}
-          className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
-        >
-          <ListChecks className="h-4 w-4" />
-          Create Test
-        </Link>
+        {subject.questionCount > 0 ? (
+          <Link
+            href={`/tests/create?subject=${subject.id}`}
+            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+          >
+            <ListChecks className="h-4 w-4" />
+            Create Test
+          </Link>
+        ) : (
+          <span
+            title="No questions available for this subject yet."
+            className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+          >
+            <ListChecks className="h-4 w-4" />
+            Create Test
+          </span>
+        )}
       </div>
 
       {subject.questionCount > 0 && Object.keys(typeBreakdown).length > 0 && (
