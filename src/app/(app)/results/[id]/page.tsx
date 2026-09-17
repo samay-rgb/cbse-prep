@@ -21,6 +21,7 @@ import { getDemoTest, DEMO_TEST_ID } from "@/lib/demo-test";
 import { sharedTestUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/lib/use-mounted";
+import MathText from "@/components/MathText";
 
 export default function ResultsPage() {
   const { id } = useParams<{ id: string }>();
@@ -180,8 +181,10 @@ export default function ResultsPage() {
                       {index + 1}
                     </span>
                     <div>
-                      <p className="font-medium text-slate-900 dark:text-slate-100">{q.text}</p>
-                      <p className="mt-1 text-xs capitalize text-slate-500 dark:text-slate-400">
+                      <p className="font-medium text-slate-900 dark:text-slate-100">
+                      <MathText text={q.text} />
+                    </p>
+                    <p className="mt-1 text-xs capitalize text-slate-500 dark:text-slate-400">
                         {q.type.replace("_", " ")} · {q.marks} mark
                         {q.marks > 1 ? "s" : ""}
                       </p>
@@ -233,7 +236,12 @@ export default function ResultsPage() {
                             {String.fromCharCode(
                               65 + Number(tq.userAnswer)
                             )}{" "}
-                            — {q.options[Number(tq.userAnswer)] ?? "—"}
+                            —{" "}
+                            {q.options[Number(tq.userAnswer)] ? (
+                              <MathText text={q.options[Number(tq.userAnswer)]} />
+                            ) : (
+                              "—"
+                            )}
                           </p>
                         ) : (
                           <p className="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-200">
@@ -261,11 +269,15 @@ export default function ResultsPage() {
                             65 + Number(q.correctAnswer ?? 0)
                           )}{" "}
                           —{" "}
-                          {q.options[Number(q.correctAnswer ?? 0)] ?? "—"}
+                          {q.options[Number(q.correctAnswer ?? 0)] ? (
+                            <MathText text={q.options[Number(q.correctAnswer ?? 0)]} />
+                          ) : (
+                            "—"
+                          )}
                         </p>
                       ) : (
                         <p className="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-200">
-                          {q.solution}
+                          {q.solution ? <MathText text={q.solution} /> : null}
                         </p>
                       )}
                     </div>
@@ -279,7 +291,9 @@ export default function ResultsPage() {
                       <span className="font-semibold text-indigo-700 dark:text-indigo-300">
                         Explanation:{" "}
                       </span>
-                      <span className="text-slate-700 dark:text-slate-200">{q.solution}</span>
+                      <span className="text-slate-700 dark:text-slate-200">
+                        {q.solution ? <MathText text={q.solution} /> : null}
+                      </span>
                     </div>
                   </div>
                 )}

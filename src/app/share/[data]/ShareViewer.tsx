@@ -16,6 +16,7 @@ import {
 import { computeSharedStats } from "@/lib/share";
 import type { SharedTest, SharedQuestion } from "@/lib/share";
 import { cn } from "@/lib/utils";
+import MathText from "@/components/MathText";
 
 const TYPE_LABEL: Record<string, string> = {
   mcq: "MCQ",
@@ -313,7 +314,7 @@ function ReviewCard({ q, index }: { q: SharedQuestion; index: number }) {
       </div>
 
       <p className="mt-4 text-base font-medium leading-relaxed text-slate-900 dark:text-slate-100">
-        {q.text}
+        <MathText text={q.text} />
       </p>
 
       {q.options && (
@@ -337,7 +338,9 @@ function ReviewCard({ q, index }: { q: SharedQuestion; index: number }) {
                 <span className="shrink-0 font-bold">
                   {String.fromCharCode(65 + i)}
                 </span>
-                <span>{opt}</span>
+                <span>
+                  <MathText text={opt} />
+                </span>
               </div>
             );
           })}
@@ -354,7 +357,9 @@ function ReviewCard({ q, index }: { q: SharedQuestion; index: number }) {
       {q.solution && (
         <div className="mt-4 rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 text-sm text-slate-700 dark:border-indigo-500/20 dark:bg-indigo-500/5 dark:text-slate-200">
           <p className="font-medium text-indigo-700 dark:text-indigo-300">Model answer</p>
-          <p className="mt-1 whitespace-pre-wrap">{q.solution}</p>
+          <p className="mt-1 whitespace-pre-wrap">
+          <MathText text={q.solution} />
+        </p>
         </div>
       )}
     </div>

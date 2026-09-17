@@ -5,17 +5,21 @@ import { historyChapters } from "@/data/history-chapters";
 import { historyQuestions } from "@/data/history-questions";
 import { geographyChapters } from "@/data/geography-chapters";
 import { geographyQuestions } from "@/data/geography-questions";
+import { mathsChapters } from "@/data/maths-chapters";
+import { mathsQuestions } from "@/data/maths-questions";
 
 const chaptersBySubject: Record<string, typeof englishChapters> = {
   "english-core": englishChapters,
   history: historyChapters,
   geography: geographyChapters,
+  mathematics: mathsChapters,
 };
 
 const questionsBySubject: Record<string, typeof englishQuestions> = {
   "english-core": englishQuestions,
   history: historyQuestions,
   geography: geographyQuestions,
+  mathematics: mathsQuestions,
 };
 
 export function getSubjects() {

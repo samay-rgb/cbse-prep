@@ -31,6 +31,7 @@ import {
 import { getDemoTest, DEMO_TEST_ID } from "@/lib/demo-test";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/lib/use-mounted";
+import MathText from "@/components/MathText";
 
 export default function TestTakingPage() {
   const { id } = useParams<{ id: string }>();
@@ -288,8 +289,8 @@ export default function TestTakingPage() {
             </span>
           </div>
 
-          <p className="mt-5 text-lg font-medium leading-relaxed text-slate-900 dark:text-slate-100">
-            {question?.text}
+          <p className="mt-5 text-lg font-medium leading-relaxed whitespace-pre-wrap text-slate-900 dark:text-slate-100">
+            {question?.text ? <MathText text={question.text} /> : null}
           </p>
 
           {question?.options && (
@@ -318,7 +319,7 @@ export default function TestTakingPage() {
                     >
                       {String.fromCharCode(65 + i)}
                     </span>
-                    {option}
+                    <MathText text={option} />
                   </button>
                 );
               })}

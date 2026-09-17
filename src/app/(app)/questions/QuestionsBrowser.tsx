@@ -15,6 +15,7 @@ import {
 import { getQuestions, getChapters } from "@/lib/data";
 import { useBookmarks, toggleBookmark } from "@/lib/bookmarks";
 import { cn } from "@/lib/utils";
+import MathText from "@/components/MathText";
 
 const typeLabels: Record<string, string> = {
   mcq: "MCQ",
@@ -189,7 +190,7 @@ export default function QuestionsPage() {
                       </span>
                     </div>
                     <p className="mt-2 text-[15px] font-medium leading-relaxed text-slate-900 dark:text-slate-100">
-                      {question.text}
+                      <MathText text={question.text} />
                     </p>
                   </div>
                 </div>
@@ -222,7 +223,7 @@ export default function QuestionsPage() {
                       <span className="font-semibold text-slate-400 dark:text-slate-500">
                         {String.fromCharCode(65 + i)}.
                       </span>{" "}
-                      {option}
+                      <MathText text={option} />
                     </div>
                   ))}
                 </div>
@@ -258,7 +259,12 @@ export default function QuestionsPage() {
                             {String.fromCharCode(
                               65 + Number(question.correctAnswer)
                             )}{" "}
-                            — {question.options[Number(question.correctAnswer)]}
+                            —{" "}
+                            {question.options[Number(question.correctAnswer)] ? (
+                              <MathText
+                                text={question.options[Number(question.correctAnswer)]}
+                              />
+                            ) : null}
                           </span>
                         ) : (
                           <span className="text-slate-700 dark:text-slate-200">
@@ -276,7 +282,7 @@ export default function QuestionsPage() {
                           Explanation:{" "}
                         </span>
                         <span className="text-slate-700 dark:text-slate-200">
-                          {question.solution}
+                          <MathText text={question.solution} />
                         </span>
                       </div>
                     </div>
