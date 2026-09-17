@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import type { Question } from "@/lib/types";
 
 export interface TestQuestion {
@@ -27,10 +28,34 @@ export interface PersistedTest {
 
 const LEGACY_STORAGE_KEY = "cbse_tests";
 
+const EMPTY_TESTS: PersistedTest[] = [];
+
 let storageNamespace: string | null = null;
 
+// Cached snapshot so useSyncExternalStore sees a stable reference between
+// writes. The namespace resolves asynchronously after the Supabase session
+// loads, so consumers must re-render when it changes (see setTestStorageNamespace).
+let cachedTests: PersistedTest[] = EMPTY_TESTS;
+let hasCache = false;
+
+const storeListeners = new Set<() => void>();
+
+function emitStoreChange() {
+  for (const listener of storeListeners) listener();
+}
+
+export function subscribeToTests(listener: () => void): () => void {
+  storeListeners.add(listener);
+  return () => {
+    storeListeners.delete(listener);
+  };
+}
+
 export function setTestStorageNamespace(namespace: string | null) {
+  if (storageNamespace === namespace) return;
   storageNamespace = namespace;
+  hasCache = false;
+  emitStoreChange();
 }
 
 function storageKey(): string {
@@ -58,22 +83,29 @@ function notify(mutation: TestMutation) {
 }
 
 function readTests(): PersistedTest[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(storageKey());
-    const tests = raw ? (JSON.parse(raw) as PersistedTest[]) : [];
-    return tests.map((t) => ({
-      ...t,
-      updatedAt: t.updatedAt ?? t.createdAt,
-    }));
-  } catch {
-    return [];
+  if (typeof window === "undefined") return EMPTY_TESTS;
+  if (!hasCache) {
+    try {
+      const raw = window.localStorage.getItem(storageKey());
+      const tests = raw ? (JSON.parse(raw) as PersistedTest[]) : [];
+      cachedTests = tests.map((t) => ({
+        ...t,
+        updatedAt: t.updatedAt ?? t.createdAt,
+      }));
+    } catch {
+      cachedTests = EMPTY_TESTS;
+    }
+    hasCache = true;
   }
+  return cachedTests;
 }
 
 function writeTests(tests: PersistedTest[]) {
   if (typeof window === "undefined") return;
+  cachedTests = tests;
+  hasCache = true;
   window.localStorage.setItem(storageKey(), JSON.stringify(tests));
+  emitStoreChange();
 }
 
 export function saveTest(test: PersistedTest) {
@@ -157,15 +189,26 @@ export function gradeAnswer(question: Question, answer: string | null) {
   };
 }
 
+export const MAX_TEST_QUESTIONS = 25;
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export function buildQuestionSelection(
   questions: Question[],
-  config: { mcq?: number; assertion?: number; short?: number; long?: number }
+  config: { mcq?: number; assertion?: number; short?: number; long?: number; numerical?: number }
 ): Question[] {
   const byType = (type: string) => questions.filter((q) => q.type === type);
 
   const selected: Question[] = [];
   for (const [type, limit] of Object.entries(config)) {
-    const pool = byType(type);
+    const pool = shuffle(byType(type));
     const count = Math.min(limit ?? 0, pool.length);
     for (let i = 0; i < count; i++) selected.push(pool[i]);
   }
@@ -178,4 +221,13 @@ export function generateTestId() {
   return `test-${Date.now().toString(36)}-${Math.random()
     .toString(36)
     .slice(2, 7)}`;
+}
+
+export function useAllTests(): PersistedTest[] {
+  return useSyncExternalStore(subscribeToTests, readTests, () => EMPTY_TESTS);
+}
+
+export function useTest(id: string): PersistedTest | undefined {
+  const tests = useAllTests();
+  return tests.find((t) => t.id === id);
 }

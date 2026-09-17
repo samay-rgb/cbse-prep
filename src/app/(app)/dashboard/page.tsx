@@ -15,12 +15,17 @@ import {
   getQuestions,
   getChapters,
 } from "@/lib/data";
+import { getSubjectIcon } from "@/lib/subject-icons";
 
 export default function DashboardPage() {
   const stats = getStats();
   const subjects = getSubjects();
-  const englishChapters = getChapters("english-core");
-  const englishQuestions = getQuestions({ subjectId: "english-core" });
+  // Quick practice highlights the richest seeded subject.
+  const quickSubject = [...subjects].sort(
+    (a, b) => b.questionCount - a.questionCount
+  )[0];
+  const quickChapters = getChapters(quickSubject.id);
+  const quickQuestions = getQuestions({ subjectId: quickSubject.id });
 
   return (
     <div className="space-y-8">
@@ -83,9 +88,9 @@ export default function DashboardPage() {
               <FileQuestion className="h-6 w-6 text-amber-600" />
             </div>
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Questions (English)</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Total Questions</p>
               <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                {englishQuestions.length}
+                {stats.totalQuestions}
               </p>
             </div>
           </div>
@@ -105,17 +110,17 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* English quick practice */}
+      {/* Quick practice */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <BookOpenCheck className="h-6 w-6 text-indigo-600" />
             <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-              English Core — Quick Practice
+              {quickSubject.name} — Quick Practice
             </h2>
           </div>
           <Link
-            href="/subjects/english-core"
+            href={`/subjects/${quickSubject.id}`}
             className="flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-500"
           >
             View all chapters
@@ -123,16 +128,16 @@ export default function DashboardPage() {
           </Link>
         </div>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          {stats.populatedSubjects > 0
-            ? `Choose a chapter to practice ${englishQuestions.length} curated questions.`
+          {quickQuestions.length > 0
+            ? `Choose a chapter to practice ${quickQuestions.length} curated questions.`
             : "Questions for this subject are being prepared."}
         </p>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {englishChapters.slice(0, 9).map((chapter) => (
+          {quickChapters.slice(0, 9).map((chapter) => (
             <Link
               key={chapter.id}
-              href={`/subjects/english-core?chapter=${chapter.id}`}
+              href={`/questions?subject=${quickSubject.id}&chapter=${chapter.id}`}
               className="group rounded-lg border border-slate-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-800 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10"
             >
               <div className="flex items-start justify-between">
@@ -169,26 +174,34 @@ export default function DashboardPage() {
         </p>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {subjects.map((subject) => (
-            <Link
-              key={subject.id}
-              href={`/subjects/${subject.id}`}
-              className="group flex items-start justify-between rounded-lg border border-slate-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-800 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10"
-            >
-              <div>
-                <h3 className="font-medium text-slate-900 dark:text-slate-100">{subject.name}</h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {subject.stream}
-                </p>
-              </div>
-              <div className="text-right">
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  {subject.questionCount} Q
-                </span>
-                <ArrowRight className="mt-2 h-4 w-4 text-indigo-600 opacity-0 transition group-hover:opacity-100" />
-              </div>
-            </Link>
-          ))}
+          {subjects.map((subject) => {
+            const Icon = getSubjectIcon(subject.icon);
+            return (
+              <Link
+                key={subject.id}
+                href={`/subjects/${subject.id}`}
+                className="group flex items-start justify-between rounded-lg border border-slate-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-800 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="rounded-lg bg-slate-100 p-2 dark:bg-slate-800">
+                    <Icon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                  </span>
+                  <div>
+                    <h3 className="font-medium text-slate-900 dark:text-slate-100">{subject.name}</h3>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      {subject.stream}
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    {subject.questionCount} Q
+                  </span>
+                  <ArrowRight className="mt-2 ml-auto h-4 w-4 text-indigo-600 opacity-0 transition group-hover:opacity-100" />
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </div>

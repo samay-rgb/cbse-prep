@@ -55,7 +55,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (user && isAuthRoute && request.nextUrl.pathname.startsWith("/auth")) {
+  if (user && isAuthRoute) {
+    // Signed-in users don't need the auth pages or the landing page.
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);

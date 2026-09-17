@@ -3,13 +3,13 @@
 import { useMemo } from "react";
 import { InlineMath } from "react-katex";
 
-type Segment = { type: "text" | "math"; value: string };
+type Segment = { type: "text" | "inline" | "block"; value: string };
 
-const MATH_PATTERN = /\$([^$]+)\$/g;
+const TOKEN_PATTERN = /\$\$([\s\S]+?)\$\$|\\\$|\$([^$]+?)\$/g;
 
 function parseMath(text: string): Segment[] {
   const segments: Segment[] = [];
-  const pattern = new RegExp(MATH_PATTERN.source, "g");
+  const pattern = new RegExp(TOKEN_PATTERN.source, "g");
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -17,7 +17,15 @@ function parseMath(text: string): Segment[] {
     if (match.index > lastIndex) {
       segments.push({ type: "text", value: text.slice(lastIndex, match.index) });
     }
-    segments.push({ type: "math", value: match[1] });
+
+    if (match[1] !== undefined) {
+      segments.push({ type: "block", value: match[1] });
+    } else if (match[0] === "\\$") {
+      segments.push({ type: "text", value: "$" });
+    } else {
+      segments.push({ type: "inline", value: match[2] });
+    }
+
     lastIndex = match.index + match[0].length;
   }
 
@@ -39,13 +47,19 @@ export default function MathText({
 
   return (
     <span className={className}>
-      {segments.map((segment, i) =>
-        segment.type === "math" ? (
-          <InlineMath key={i} math={segment.value} />
-        ) : (
-          <span key={i}>{segment.value}</span>
-        )
-      )}
+      {segments.map((segment, i) => {
+        if (segment.type === "inline") {
+          return <InlineMath key={i} math={segment.value} />;
+        }
+        if (segment.type === "block") {
+          return (
+            <span key={i} className="my-2 block overflow-x-auto text-center">
+              <InlineMath math={segment.value} />
+            </span>
+          );
+        }
+        return <span key={i}>{segment.value}</span>;
+      })}
     </span>
   );
 }

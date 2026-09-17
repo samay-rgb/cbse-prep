@@ -16,7 +16,7 @@ import {
   Check,
 } from "lucide-react";
 import { getQuestionById } from "@/lib/data";
-import { getTest, retakeTest } from "@/lib/test-store";
+import { useAllTests, retakeTest } from "@/lib/test-store";
 import { getDemoTest, DEMO_TEST_ID } from "@/lib/demo-test";
 import { sharedTestUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
@@ -29,8 +29,11 @@ export default function ResultsPage() {
   const mounted = useMounted();
   const [copied, setCopied] = useState(false);
   const idStr = String(id);
+  const allTests = useAllTests();
   const test =
-    idStr === DEMO_TEST_ID ? getDemoTest() : getTest(idStr);
+    idStr === DEMO_TEST_ID
+      ? getDemoTest()
+      : allTests.find((t) => t.id === idStr);
 
   async function shareResults() {
     try {
@@ -259,9 +262,7 @@ export default function ResultsPage() {
                       )}
                     >
                       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        {tq.isCorrect === false
-                          ? "Model answer"
-                          : "Model answer"}
+                        Model answer
                       </p>
                       {q.options ? (
                         <p className="mt-1 text-slate-700 dark:text-slate-200">

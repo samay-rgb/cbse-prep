@@ -16,16 +16,24 @@ import {
   saveTest,
   buildQuestionSelection,
   generateTestId,
+  MAX_TEST_QUESTIONS,
   type PersistedTest,
 } from "@/lib/test-store";
 
-const typeLabels = ["mcq", "assertion_reason", "short_answer", "long_answer"];
+const typeLabels = [
+  "mcq",
+  "assertion_reason",
+  "short_answer",
+  "long_answer",
+  "numerical",
+];
 
 interface Config {
   mcq: number;
   assertion_reason: number;
   short_answer: number;
   long_answer: number;
+  numerical: number;
 }
 
 export default function CreateTestForm() {
@@ -46,6 +54,7 @@ export default function CreateTestForm() {
     assertion_reason: 5,
     short_answer: 3,
     long_answer: 2,
+    numerical: 3,
   });
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -77,12 +86,12 @@ export default function CreateTestForm() {
 
     const filter: {
       subjectId: string;
-      chapterId?: string;
+      chapterId?: string | string[];
       difficulty?: string;
     } = { subjectId };
 
-    if (selectedChapters.size === 1) {
-      filter.chapterId = [...selectedChapters][0];
+    if (selectedChapters.size > 0) {
+      filter.chapterId = [...selectedChapters];
     }
 
     const available = getQuestions({
@@ -106,7 +115,7 @@ export default function CreateTestForm() {
     }
 
     setCreating(true);
-    const questionPool = selected.slice(0, 25);
+    const questionPool = selected.slice(0, MAX_TEST_QUESTIONS);
 
     const test: PersistedTest = {
       id: generateTestId(),
@@ -257,6 +266,10 @@ export default function CreateTestForm() {
             <FileQuestion className="h-4 w-4 text-indigo-600" />
             3. Question Mix
           </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Questions are sampled randomly. A test can include up to{" "}
+            {MAX_TEST_QUESTIONS} questions.
+          </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {typeLabels.map((type) => (
               <div

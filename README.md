@@ -6,24 +6,30 @@ aligned to the NCERT/CBSE syllabus.
 
 ## Features
 
-- **Question Bank** — Browse questions filtered by chapter, type and difficulty.
-  All questions carry model answers and explanations.
+- **Question Bank** — Browse questions filtered by subject, chapter, type and
+  difficulty. All questions carry model answers and explanations.
 - **Test Builder** — Create custom practice tests (MCQ, Assertion-Reason, Short
-  Answer, Long Answer) with configurable difficulty and a countdown timer.
+  Answer, Long Answer, Numerical) with configurable difficulty, a random question
+  sample (up to 25) and a countdown timer.
 - **Instant Results** — MCQs and Assertion-Reason questions are auto-graded;
   model answers are shown for every question on review.
-- **Analytics** — Score progress, subject-wise and chapter-wise accuracy, and
-  correct-vs-incorrect breakdown with charts.
-- **Seeded Content** — English Core (Flamingo + Vistas) is fully seeded with 90
-  questions across all 20 chapters. Other subjects are catalogued and ready for
-  seeding.
+- **Math Rendering** — LaTeX in questions and solutions is rendered with KaTeX
+  (inline `$…$` and display `$$…$$`).
+- **Analytics** — Score progress, subject-wise and chapter-wise accuracy,
+  correct-vs-incorrect breakdown with charts, and a consecutive-day practice
+  streak.
+- **Seeded Content** — 568 questions: English Core, Mathematics, History and
+  Geography are fully seeded with chapters; remaining CBSE Class 12 subjects are
+  catalogued and ready for seeding.
 
 ## Tech Stack
 
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS
 - Supabase (PostgreSQL + Auth) — schema in `supabase/migrations`
+- KaTeX + react-katex for math rendering
 - Recharts for analytics visualisation
-- Apollo/SSR-free data layer backed by seed data (localStorage for test sessions)
+- Static seed-data layer (`src/data/`) with per-user test sessions in
+  localStorage, synced to Supabase when configured
 
 > **Note:** Until Supabase credentials are configured, authentication is skipped
 > and test sessions are stored in the browser (localStorage). Once Supabase is
@@ -57,7 +63,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 2. Create `src/data/<subject>-chapters.ts` listing all chapters (use stable
    string IDs).
 3. Create `src/data/<subject>-questions.ts` exporting `Question[]` objects.
-4. Register both in `src/lib/data.ts` (chapters + questions lookups).
+4. Register both in `src/lib/data.ts` (chapters + questions lookups) and in
+   `scripts/seed-db.ts` so the Supabase seed stays in sync.
+5. Run `npm run validate:data` to check IDs, references, answer keys and math
+   delimiters before building.
 
 Question format reference:
 
@@ -77,13 +86,18 @@ Question format reference:
 }
 ```
 
+Math in `text`, `options` and `solution` can use `$…$` (inline) or `$$…$$`
+(display) KaTeX syntax.
+
 ## Scripts
 
 ```bash
-npm run dev      # development server
-npm run build    # production build
-npm run start    # serve production build
-npm run lint     # eslint
+npm run dev           # development server
+npm run build         # production build
+npm run start         # serve production build
+npm run lint          # eslint
+npm run validate:data # validate the static question bank
+npm run seed:db       # seed subjects/chapters/questions into Supabase
 ```
 
 ## Deployment

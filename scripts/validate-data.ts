@@ -21,6 +21,14 @@ const types = new Set([
   "numerical",
 ]);
 
+// Counts unescaped `$` delimiters (inline `$...$` or display `$$...$$`).
+// An odd count means a broken LaTeX expression that would render literally.
+function hasUnbalancedMath(value: string): boolean {
+  const stripped = value.replace(/\\\$/g, "");
+  const dollars = (stripped.match(/\$/g) ?? []).length;
+  return dollars % 2 !== 0;
+}
+
 const allQuestions = getQuestions({});
 
 const subjectIds = new Set(subjects.map((s) => s.id));
@@ -83,6 +91,19 @@ for (const q of allQuestions) {
   if (q.type === "short_answer" || q.type === "long_answer") {
     if (!q.solution) {
       error(`[${label}] ${q.type} missing model answer in solution`);
+    }
+  }
+
+  const mathFields: [string, string | undefined][] = [
+    ["text", q.text],
+    ["solution", q.solution],
+    ...(q.options ?? []).map(
+      (opt, i): [string, string] => [`options[${i}]`, opt]
+    ),
+  ];
+  for (const [field, value] of mathFields) {
+    if (value && hasUnbalancedMath(value)) {
+      error(`[${label}] ${field} has an unbalanced '$' math delimiter`);
     }
   }
 

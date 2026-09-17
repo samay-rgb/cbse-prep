@@ -9,7 +9,7 @@ import {
   TrendingUp,
   Trash2,
 } from "lucide-react";
-import { getAllTests, deleteTest } from "@/lib/test-store";
+import { useAllTests, deleteTest } from "@/lib/test-store";
 import { getSubject } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/lib/use-mounted";
@@ -17,7 +17,7 @@ import { useMounted } from "@/lib/use-mounted";
 export default function MyTestsPage() {
   const mounted = useMounted();
   const [, setRefresh] = useState(0);
-  const tests = getAllTests();
+  const tests = useAllTests();
 
   if (!mounted) {
     return (

@@ -100,6 +100,18 @@ export async function deleteTestRemote(
     .eq("client_id", clientId);
 }
 
+// Remote writes for a test must not interleave: a push does upsert + delete +
+// insert, so a concurrent delete/push could resurrect or drop rows. Chain every
+// remote mutation through a single promise queue to preserve call order.
+let syncQueue: Promise<void> = Promise.resolve();
+
+function enqueueSync(operation: () => Promise<void>): void {
+  syncQueue = syncQueue.then(operation).catch(() => {
+    // Swallow per-operation errors so one failure doesn't stall the queue;
+    // the next local mutation re-pushes the authoritative test state.
+  });
+}
+
 export function registerTestSync(): () => void {
   const client = createClient();
   let currentUserId: string | null = null;
@@ -141,10 +153,13 @@ export function registerTestSync(): () => void {
 
   setTestMutationListener((mutation) => {
     if (!client || !currentUserId || disposed) return;
+    const activeClient = client;
+    const activeUserId = currentUserId;
     if (mutation.type === "delete") {
-      void deleteTestRemote(client, currentUserId, mutation.id);
+      enqueueSync(() => deleteTestRemote(activeClient, activeUserId, mutation.id));
     } else {
-      void pushTest(client, currentUserId, mutation.test);
+      const test = mutation.test;
+      enqueueSync(() => pushTest(activeClient, activeUserId, test));
     }
   });
 

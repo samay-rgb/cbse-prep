@@ -33,6 +33,9 @@ dev.log
 dev.err.log
 dev-server.log
 
+# tooling artifacts
+.playwright-mcp/
+
 # env files (can opt-in for committing if needed)
 .env*
 

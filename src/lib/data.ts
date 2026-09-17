@@ -50,7 +50,7 @@ export function getChapter(subjectId: string, chapterId: string) {
 
 export function getQuestions(filter?: {
   subjectId?: string;
-  chapterId?: string;
+  chapterId?: string | string[];
   type?: string;
   difficulty?: string;
 }) {
@@ -65,7 +65,10 @@ export function getQuestions(filter?: {
   }
 
   if (filter?.chapterId) {
-    questions = questions.filter((q) => q.chapterId === filter.chapterId);
+    const chapterIds = Array.isArray(filter.chapterId)
+      ? filter.chapterId
+      : [filter.chapterId];
+    questions = questions.filter((q) => chapterIds.includes(q.chapterId));
   }
   if (filter?.type) {
     questions = questions.filter((q) => q.type === filter.type);

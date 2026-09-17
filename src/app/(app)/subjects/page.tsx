@@ -7,6 +7,7 @@ import {
   Lock,
 } from "lucide-react";
 import { getSubjects } from "@/lib/data";
+import { getSubjectIcon } from "@/lib/subject-icons";
 
 export default function SubjectsPage() {
   const subjects = getSubjects();
@@ -36,21 +37,27 @@ export default function SubjectsPage() {
             {stream}
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((subject) =>
-              subject.questionCount > 0 ? (
+            {items.map((subject) => {
+              const Icon = getSubjectIcon(subject.icon);
+              return subject.questionCount > 0 ? (
                 <Link
                   key={subject.id}
                   href={`/subjects/${subject.id}`}
                   className="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-500/50"
                 >
                   <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="font-semibold text-slate-900 dark:text-slate-100">
-                        {subject.name}
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        Code: {subject.code}
-                      </p>
+                    <div className="flex items-start gap-3">
+                      <span className="rounded-lg bg-indigo-50 p-2 dark:bg-indigo-500/10">
+                        <Icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                      </span>
+                      <div>
+                        <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+                          {subject.name}
+                        </h3>
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          Code: {subject.code}
+                        </p>
+                      </div>
                     </div>
                     <ArrowRight className="h-5 w-5 text-indigo-600 opacity-0 transition group-hover:opacity-100" />
                   </div>
@@ -75,13 +82,18 @@ export default function SubjectsPage() {
                   aria-disabled="true"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="font-semibold text-slate-500 dark:text-slate-400">
-                        {subject.name}
-                      </h3>
-                      <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                        Code: {subject.code}
-                      </p>
+                    <div className="flex items-start gap-3">
+                      <span className="rounded-lg bg-slate-200 p-2 dark:bg-slate-800">
+                        <Icon className="h-5 w-5 text-slate-500 dark:text-slate-400" />
+                      </span>
+                      <div>
+                        <h3 className="font-semibold text-slate-500 dark:text-slate-400">
+                          {subject.name}
+                        </h3>
+                        <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                          Code: {subject.code}
+                        </p>
+                      </div>
                     </div>
                     <span className="flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       <Lock className="h-3 w-3" />
@@ -102,8 +114,8 @@ export default function SubjectsPage() {
                     </span>
                   </div>
                 </div>
-              )
-            )}
+              );
+            })}
           </div>
         </div>
       ))}

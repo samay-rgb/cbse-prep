@@ -987,7 +987,7 @@ export const englishQuestions: Question[] = [
     type: "short_answer",
     difficulty: "medium",
     text: "Why was Charley unconvinced by Sam's theory that the third level was a product of his fantasy?",
-    solution: "Charley doubted Sam's theory because he had actually bought old-style currency worth $400 and 'First Day Covers' from the third level that vanished mysteriously. If the level were pure fantasy, how could real objects disappear so completely? The disappearance itself puzzled him — neither the bank nor the post office could trace the currency or the covers.",
+    solution: "Charley doubted Sam's theory because he had actually bought old-style currency worth \\$400 and 'First Day Covers' from the third level that vanished mysteriously. If the level were pure fantasy, how could real objects disappear so completely? The disappearance itself puzzled him — neither the bank nor the post office could trace the currency or the covers.",
     marks: 2,
     source: "CBSE pattern short answer question",
   },

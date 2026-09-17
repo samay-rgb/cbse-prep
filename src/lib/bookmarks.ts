@@ -39,6 +39,12 @@ function getSnapshot() {
   return bookmarks;
 }
 
+// Server has no localStorage; the empty module-level set is the stable
+// server snapshot (prevents Next from bailing to client-only rendering).
+function getServerSnapshot() {
+  return bookmarks;
+}
+
 async function mirrorBookmark(questionId: string, bookmarked: boolean) {
   const client = createClient();
   if (!client) return;
@@ -61,7 +67,11 @@ async function mirrorBookmark(questionId: string, bookmarked: boolean) {
 }
 
 export function useBookmarks(): Set<string> {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot);
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot
+  );
 
   useEffect(() => {
     if (loaded) return;

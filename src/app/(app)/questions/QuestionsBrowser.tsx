@@ -12,7 +12,7 @@ import {
   ChevronUp,
   BookMarked,
 } from "lucide-react";
-import { getQuestions, getChapters } from "@/lib/data";
+import { getQuestions, getChapters, getSubjects, getSubject } from "@/lib/data";
 import { useBookmarks, toggleBookmark } from "@/lib/bookmarks";
 import { cn } from "@/lib/utils";
 import MathText from "@/components/MathText";
@@ -44,6 +44,8 @@ export default function QuestionsPage() {
   const typeFilter = searchParams.get("type");
   const difficultyFilter = searchParams.get("difficulty");
 
+  const subjects = getSubjects();
+  const subject = getSubject(subjectId);
   const chapters = getChapters(subjectId);
   const questions = getQuestions({
     subjectId,
@@ -70,7 +72,8 @@ export default function QuestionsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Question Bank</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Browse and practise questions. Filter by chapter, type and difficulty.
+          Browse and practise questions. Filter by subject, chapter, type and
+          difficulty.
         </p>
       </div>
 
@@ -80,7 +83,33 @@ export default function QuestionsPage() {
           <Filter className="h-4 w-4" />
           Filters
         </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
+              Subject
+            </label>
+            <select
+              value={subjectId}
+              onChange={(e) =>
+                updateParams({
+                  subject: e.target.value || null,
+                  chapter: null,
+                })
+              }
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+            >
+              {subjects.map((s) => (
+                <option
+                  key={s.id}
+                  value={s.id}
+                  disabled={s.questionCount === 0 && s.id !== subjectId}
+                >
+                  {s.name}
+                  {s.questionCount > 0 ? ` (${s.questionCount})` : " — coming soon"}
+                </option>
+              ))}
+            </select>
+          </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
               Chapter
@@ -144,7 +173,8 @@ export default function QuestionsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Showing <span className="font-semibold">{questions.length}</span>{" "}
-          questions
+          question{questions.length === 1 ? "" : "s"}
+          {subject ? ` in ${subject.name}` : ""}
         </p>
         <Link
           href={`/tests/create?subject=${subjectId}${
@@ -174,6 +204,9 @@ export default function QuestionsPage() {
                   </span>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
+                        {subject?.name ?? subjectId}
+                      </span>
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-xs font-medium",

@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { getQuestionById, getSubject } from "@/lib/data";
 import {
-  getTest,
+  useAllTests,
   saveTest,
   gradeAnswer,
   retakeTest,
@@ -40,8 +40,12 @@ export default function TestTakingPage() {
   const [, forceRender] = useState(0);
   const timerRef = useRef<number | null>(null);
 
+  const allTests = useAllTests();
+
   const loadTest = () =>
-    String(id) === DEMO_TEST_ID ? getDemoTest() : getTest(String(id));
+    String(id) === DEMO_TEST_ID
+      ? getDemoTest()
+      : allTests.find((t) => t.id === String(id));
 
   const test = loadTest();
   const questions = (test?.questions ?? []).map((tq) =>
