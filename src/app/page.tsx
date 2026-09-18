@@ -1,10 +1,34 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, BarChart3, LogIn, UserPlus, PlayCircle } from "lucide-react";
 import { ThemeToggle } from "@/lib/theme";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "CBSE Class 12 Self-Assessment",
+  description:
+    "Practice chapter-wise CBSE Class 12 tests, attempt NCERT-aligned questions and track your progress with detailed analytics.",
+  alternates: { canonical: "/" },
+};
 
 export default function Home() {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: SITE_NAME,
+    url: SITE_URL,
+    applicationCategory: "EducationalApplication",
+    operatingSystem: "Web",
+    description: SITE_DESCRIPTION,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+  };
+
   return (
     <div className="flex min-h-screen flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">

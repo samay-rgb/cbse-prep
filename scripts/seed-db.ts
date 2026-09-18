@@ -8,6 +8,8 @@ import { geographyChapters } from "../src/data/geography-chapters";
 import { geographyQuestions } from "../src/data/geography-questions";
 import { mathsChapters } from "../src/data/maths-chapters";
 import { mathsQuestions } from "../src/data/maths-questions";
+import { politicalScienceChapters } from "../src/data/political-science-chapters";
+import { politicalScienceQuestions } from "../src/data/political-science-questions";
 import type { Chapter } from "../src/lib/types";
 import type { Question } from "../src/lib/types";
 
@@ -16,6 +18,7 @@ const chapters: Record<string, Chapter[]> = {
   history: historyChapters,
   geography: geographyChapters,
   mathematics: mathsChapters,
+  "political-science": politicalScienceChapters,
 };
 
 const questions: Record<string, Question[]> = {
@@ -23,6 +26,7 @@ const questions: Record<string, Question[]> = {
   history: historyQuestions,
   geography: geographyQuestions,
   mathematics: mathsQuestions,
+  "political-science": politicalScienceQuestions,
 };
 
 try {

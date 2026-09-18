@@ -18,5 +18,5 @@ export default async function SharedResultPage({
 }
 
 export const metadata = {
-  title: "Shared Result · CBSE Prep",
+  title: "Shared Result",
 };

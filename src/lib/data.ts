@@ -7,12 +7,15 @@ import { geographyChapters } from "@/data/geography-chapters";
 import { geographyQuestions } from "@/data/geography-questions";
 import { mathsChapters } from "@/data/maths-chapters";
 import { mathsQuestions } from "@/data/maths-questions";
+import { politicalScienceChapters } from "@/data/political-science-chapters";
+import { politicalScienceQuestions } from "@/data/political-science-questions";
 
 const chaptersBySubject: Record<string, typeof englishChapters> = {
   "english-core": englishChapters,
   history: historyChapters,
   geography: geographyChapters,
   mathematics: mathsChapters,
+  "political-science": politicalScienceChapters,
 };
 
 const questionsBySubject: Record<string, typeof englishQuestions> = {
@@ -20,6 +23,7 @@ const questionsBySubject: Record<string, typeof englishQuestions> = {
   history: historyQuestions,
   geography: geographyQuestions,
   mathematics: mathsQuestions,
+  "political-science": politicalScienceQuestions,
 };
 
 export function getSubjects() {

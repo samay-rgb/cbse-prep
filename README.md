@@ -18,9 +18,9 @@ aligned to the NCERT/CBSE syllabus.
 - **Analytics** — Score progress, subject-wise and chapter-wise accuracy,
   correct-vs-incorrect breakdown with charts, and a consecutive-day practice
   streak.
-- **Seeded Content** — 568 questions: English Core, Mathematics, History and
-  Geography are fully seeded with chapters; remaining CBSE Class 12 subjects are
-  catalogued and ready for seeding.
+- **Seeded Content** — 643 questions: English Core, Mathematics, History,
+  Geography and Political Science are fully seeded with chapters; remaining CBSE
+  Class 12 subjects are catalogued and ready for seeding.
 
 ## Tech Stack
 
