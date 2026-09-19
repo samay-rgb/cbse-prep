@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { registerTestSync } from "@/lib/test-sync";
+import { registerBookmarkSync } from "@/lib/bookmarks-sync";
 import {
   getTest,
   completeInProgressTest,
@@ -69,7 +70,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore storage errors
     }
-    registerTestSync();
+    const cleanups = [registerTestSync(), registerBookmarkSync()];
+    return () => {
+      for (const stop of cleanups) stop();
+    };
   }, []);
 
   useEffect(() => {

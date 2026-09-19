@@ -1,31 +1,56 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { createClient, getCurrentUserId } from "@/lib/db";
 
-const STORAGE_KEY = "cbse_bookmarks";
+export const LEGACY_STORAGE_KEY = "cbse_bookmarks";
 
-let bookmarks = new Set<string>();
+let storageNamespace: string | null = null;
+
+// Cached snapshot so useSyncExternalStore sees a stable reference between
+// renders. The namespace resolves asynchronously after the Supabase session
+// loads, so consumers must re-render when it changes (see setBookmarkStorageNamespace).
+let bookmarks: Set<string> = new Set();
+let hasCache = false;
+
 const listeners = new Set<() => void>();
-let loaded = false;
 
 function emit() {
   listeners.forEach((listener) => listener());
 }
 
-function load() {
-  if (typeof window === "undefined") return;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    bookmarks = new Set(raw ? (JSON.parse(raw) as string[]) : []);
-  } catch {
-    bookmarks = new Set();
+export function setBookmarkStorageNamespace(namespace: string | null) {
+  if (storageNamespace === namespace) return;
+  storageNamespace = namespace;
+  hasCache = false;
+  emit();
+}
+
+function storageKey(): string {
+  // Per-user isolation: each signed-in account gets its own local store,
+  // falling back to the anonymous store when there is no user context.
+  return storageNamespace
+    ? `cbse_bookmarks_${storageNamespace}`
+    : LEGACY_STORAGE_KEY;
+}
+
+function ensureLoaded(): Set<string> {
+  if (typeof window === "undefined") return bookmarks;
+  if (!hasCache) {
+    try {
+      const raw = window.localStorage.getItem(storageKey());
+      bookmarks = new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch {
+      bookmarks = new Set();
+    }
+    hasCache = true;
   }
+  return bookmarks;
 }
 
 function persist() {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...bookmarks]));
+  window.localStorage.setItem(storageKey(), JSON.stringify([...bookmarks]));
 }
 
 function subscribe(listener: () => void) {
@@ -36,7 +61,7 @@ function subscribe(listener: () => void) {
 }
 
 function getSnapshot() {
-  return bookmarks;
+  return ensureLoaded();
 }
 
 // Server has no localStorage; the empty module-level set is the stable
@@ -67,27 +92,23 @@ async function mirrorBookmark(questionId: string, bookmarked: boolean) {
 }
 
 export function useBookmarks(): Set<string> {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    getServerSnapshot
-  );
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
 
-  useEffect(() => {
-    if (loaded) return;
-    loaded = true;
-    load();
-    emit();
-  }, []);
-
-  return snapshot;
+// Replace the whole local bookmarks set (used when hydrating from Supabase).
+export function replaceAllBookmarks(ids: string[]) {
+  bookmarks = new Set(ids);
+  hasCache = true;
+  persist();
+  emit();
 }
 
 export function toggleBookmark(id: string): boolean {
-  const next = new Set(bookmarks);
-  const now =
-    next.has(id) ? (next.delete(id), false) : (next.add(id), true);
+  const current = ensureLoaded();
+  const next = new Set(current);
+  const now = next.has(id) ? (next.delete(id), false) : (next.add(id), true);
   bookmarks = next;
+  hasCache = true;
   persist();
   emit();
   void mirrorBookmark(id, now);
