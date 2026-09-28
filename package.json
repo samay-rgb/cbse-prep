@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "validate:data": "tsx scripts/validate-data.ts",
-    "seed:db": "tsx scripts/seed-db.ts"
+    "seed:db": "tsx scripts/seed-db.ts",
+    "pyq:download": "tsx scripts/pyq/download.ts",
+    "pyq:extract": "tsx scripts/pyq/extract.ts",
+    "pyq:enrich": "tsx scripts/pyq/enrich.ts",
+    "pyq:import": "tsx scripts/pyq/import.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -27,15 +31,20 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.0.9",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/react-katex": "^3.0.4",
+    "adm-zip": "^0.6.1",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
+    "pdfjs-dist": "^6.3.289",
     "tailwindcss": "^4",
+    "tesseract.js": "^7.0.0",
     "tsx": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "unpdf": "^1.8.1"
   }
 }

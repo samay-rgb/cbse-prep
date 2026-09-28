@@ -30,6 +30,7 @@ export interface Question {
   type: QuestionType;
   difficulty: Difficulty;
   text: string;
+  passage?: string;
   options?: string[];
   correctAnswer?: string | number;
   solution?: string;

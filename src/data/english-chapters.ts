@@ -25,4 +25,6 @@ export const englishChapters: Chapter[] = [
   { id: "vistas-memories-childhood", subjectId: "english-core", name: "Memories of Childhood", description: "Zitkala-Sa and Bama - Accounts of discrimination and identity", order: 19 },
   // Writing Skills
   { id: "eng-writing-skills", subjectId: "english-core", name: "Writing Skills", description: "Letter writing, articles, reports, speeches, notices and invitations", order: 20 },
+  // Reading Skills
+  { id: "eng-reading-skills", subjectId: "english-core", name: "Reading Skills", description: "Unseen passages, case-based factual and inferential comprehension", order: 21 },
 ];

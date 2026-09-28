@@ -265,17 +265,29 @@ export default function ResultsPage() {
                         Model answer
                       </p>
                       {q.options ? (
-                        <p className="mt-1 text-slate-700 dark:text-slate-200">
-                          {String.fromCharCode(
-                            65 + Number(q.correctAnswer ?? 0)
-                          )}{" "}
-                          —{" "}
-                          {q.options[Number(q.correctAnswer ?? 0)] ? (
-                            <MathText text={q.options[Number(q.correctAnswer ?? 0)]} />
-                          ) : (
-                            "—"
-                          )}
-                        </p>
+                        q.correctAnswer !== undefined &&
+                        q.correctAnswer !== "" ? (
+                          <p className="mt-1 text-slate-700 dark:text-slate-200">
+                            {String.fromCharCode(
+                              65 + Number(q.correctAnswer)
+                            )}{" "}
+                            —{" "}
+                            {q.options[Number(q.correctAnswer)] ? (
+                              <MathText text={q.options[Number(q.correctAnswer)]} />
+                            ) : (
+                              "—"
+                            )}
+                          </p>
+                        ) : (
+                          <p className="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-200">
+                            {q.options.map((opt, i) => (
+                              <span key={i} className="block">
+                                {String.fromCharCode(65 + i)} —{" "}
+                                <MathText text={opt} />
+                              </span>
+                            ))}
+                          </p>
+                        )
                       ) : (
                         <p className="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-200">
                           {q.solution ? <MathText text={q.solution} /> : null}

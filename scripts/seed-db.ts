@@ -10,6 +10,7 @@ import { mathsChapters } from "../src/data/maths-chapters";
 import { mathsQuestions } from "../src/data/maths-questions";
 import { politicalScienceChapters } from "../src/data/political-science-chapters";
 import { politicalScienceQuestions } from "../src/data/political-science-questions";
+import { pyqQuestionsBySubject } from "../src/data/pyq-questions";
 import type { Chapter } from "../src/lib/types";
 import type { Question } from "../src/lib/types";
 
@@ -28,6 +29,10 @@ const questions: Record<string, Question[]> = {
   mathematics: mathsQuestions,
   "political-science": politicalScienceQuestions,
 };
+
+for (const [subjectId, list] of Object.entries(pyqQuestionsBySubject)) {
+  questions[subjectId] = [...(questions[subjectId] ?? []), ...list];
+}
 
 try {
   if (typeof process.loadEnvFile === "function") {

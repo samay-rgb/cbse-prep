@@ -36,6 +36,9 @@ dev-server.log
 # tooling artifacts
 .playwright-mcp/
 
+# PYQ pipeline inputs (downloaded papers + extraction drafts)
+/inputs/
+
 # env files (can opt-in for committing if needed)
 .env*
 

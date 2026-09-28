@@ -9,6 +9,8 @@ import { mathsChapters } from "@/data/maths-chapters";
 import { mathsQuestions } from "@/data/maths-questions";
 import { politicalScienceChapters } from "@/data/political-science-chapters";
 import { politicalScienceQuestions } from "@/data/political-science-questions";
+import { pyqQuestionsBySubject } from "@/data/pyq-questions";
+import type { Question } from "@/lib/types";
 
 const chaptersBySubject: Record<string, typeof englishChapters> = {
   "english-core": englishChapters,
@@ -26,10 +28,19 @@ const questionsBySubject: Record<string, typeof englishQuestions> = {
   "political-science": politicalScienceQuestions,
 };
 
+const questionBank: Record<string, Question[]> = Object.fromEntries(
+  Object.keys({ ...questionsBySubject, ...pyqQuestionsBySubject }).map(
+    (id) => [
+      id,
+      [...(questionsBySubject[id] ?? []), ...(pyqQuestionsBySubject[id] ?? [])],
+    ]
+  )
+);
+
 export function getSubjects() {
   return subjects.map((s) => ({
     ...s,
-    questionCount: questionsBySubject[s.id]?.length ?? 0,
+    questionCount: questionBank[s.id]?.length ?? 0,
     chapterCount: chaptersBySubject[s.id]?.length ?? 0,
   }));
 }
@@ -42,7 +53,7 @@ export function getChapters(subjectId: string) {
   const chapters = chaptersBySubject[subjectId] ?? [];
   return chapters.map((c) => ({
     ...c,
-    questionCount: questionsBySubject[subjectId]?.filter(
+    questionCount: questionBank[subjectId]?.filter(
       (q) => q.chapterId === c.id
     ).length ?? 0,
   }));
@@ -58,12 +69,12 @@ export function getQuestions(filter?: {
   type?: string;
   difficulty?: string;
 }) {
-  let questions: typeof englishQuestions = [];
+  let questions: Question[] = [];
 
   if (filter?.subjectId) {
-    questions = questionsBySubject[filter.subjectId] ?? [];
+    questions = questionBank[filter.subjectId] ?? [];
   } else {
-    Object.values(questionsBySubject).forEach((q) =>
+    Object.values(questionBank).forEach((q) =>
       questions.push(...q)
     );
   }
@@ -85,7 +96,7 @@ export function getQuestions(filter?: {
 }
 
 export function getQuestionById(id: string) {
-  for (const q of Object.values(questionsBySubject)) {
+  for (const q of Object.values(questionBank)) {
     const found = q.find((question) => question.id === id);
     if (found) return found;
   }
@@ -93,7 +104,7 @@ export function getQuestionById(id: string) {
 }
 
 export function getQuestionCount() {
-  return Object.values(questionsBySubject).reduce(
+  return Object.values(questionBank).reduce(
     (sum, q) => sum + q.length,
     0
   );
